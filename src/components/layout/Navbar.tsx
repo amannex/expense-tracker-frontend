@@ -1,184 +1,103 @@
 import {
+  Avatar,
   Box,
   Flex,
-  Text,
-  IconButton,
-  Button,
-  Stack,
-  Collapse,
   Icon,
-  useColorModeValue,
-  useBreakpointValue,
-  useDisclosure,
-  Avatar,
   Menu,
   MenuButton,
-  MenuList,
-  MenuItem,
   MenuDivider,
+  MenuItem,
+  MenuList,
+  Text,
 } from '@chakra-ui/react';
-import {
-  HamburgerIcon,
-  CloseIcon,
-  ChevronDownIcon,
-} from '@chakra-ui/icons';
-import { WalletIcon } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import BrandMark from './BrandMark';
+import { NAV_ITEMS } from './navItems';
 
+/** Mobile chrome: a slim top bar and a bottom tab bar. Hidden from md up. */
 const Navbar = () => {
-  const { isOpen, onToggle } = useDisclosure();
   const { user, logout } = useAuth();
 
   return (
-    <Box>
+    <>
       <Flex
-        flexShrink={0}
-        bg={useColorModeValue('white', 'gray.800')}
-        color={useColorModeValue('gray.600', 'white')}
-        minH={'60px'}
-        py={{ base: 2 }}
-        px={{ base: 4 }}
-        borderBottom={1}
-        borderStyle={'solid'}
-        borderColor={useColorModeValue('gray.200', 'gray.900')}
-        align={'center'}
-        boxShadow="sm"
+        display={{ base: 'flex', md: 'none' }}
+        position="sticky"
+        top={0}
+        zIndex={10}
+        h="60px"
+        px={4}
+        align="center"
+        justify="space-between"
+        bg="rgba(243, 244, 248, 0.85)"
+        backdropFilter="saturate(180%) blur(12px)"
+        borderBottom="1px solid"
+        borderColor="line"
       >
-        <Flex
-          flex={{ base: 1, md: 'auto' }}
-          ml={{ base: -2 }}
-          display={{ base: 'flex', md: 'none' }}
-        >
-          <IconButton
-            onClick={onToggle}
-            icon={
-              isOpen ? <CloseIcon w={3} h={3} /> : <HamburgerIcon w={5} h={5} />
-            }
-            variant={'ghost'}
-            aria-label={'Toggle Navigation'}
-          />
-        </Flex>
-        <Flex flex={{ base: 1 }} justify={{ base: 'center', md: 'start' }} align="center">
-          <Box
-            as="a"
-            href="/"
-            display="flex"
-            alignItems="center"
-            color="brand.500"
-            fontWeight="bold"
-            fontSize="xl"
-          >
-            <WalletIcon size={24} />
-            <Text
-              textAlign={useBreakpointValue({ base: 'center', md: 'left' })}
-              fontFamily={'heading'}
-              color={useColorModeValue('gray.900', 'white')}
-              ml={2}
-            >
-              Expense Tracker
-            </Text>
-          </Box>
-        </Flex>
-
-        <Stack
-          flex={{ base: 1, md: 0 }}
-          justify={'flex-end'}
-          direction={'row'}
-          spacing={6}
-        >
-          <Button onClick={logout} colorScheme="brand" variant="ghost">
-            Sign Out
-          </Button>
-        </Stack>
+        <BrandMark />
+        <Menu placement="bottom-end">
+          <MenuButton aria-label="Account" borderRadius="full" _focusVisible={{ boxShadow: 'outline' }}>
+            <Avatar size="sm" name={user?.username} bg="brand.100" color="brand.700" />
+          </MenuButton>
+          <MenuList>
+            <Box px={3} py={2}>
+              <Text fontWeight={600} fontSize="sm">
+                {user?.username}
+              </Text>
+              <Text fontSize="xs" color="muted">
+                {user?.email}
+              </Text>
+            </Box>
+            <MenuDivider />
+            <MenuItem icon={<Icon as={LogOut} boxSize={4} />} onClick={logout}>
+              Sign out
+            </MenuItem>
+          </MenuList>
+        </Menu>
       </Flex>
 
-      <Collapse in={isOpen} animateOpacity>
-        <MobileNav />
-      </Collapse>
-    </Box>
-  );
-};
-
-const MobileNav = () => {
-  const { logout } = useAuth();
-  
-  return (
-    <Stack
-      bg={useColorModeValue('white', 'gray.800')}
-      p={4}
-      display={{ md: 'none' }}
-    >
-      <Stack spacing={4}>
-        <Box
-          py={2}
-          as="a"
-          href="/"
-          justifyContent="space-between"
-          alignItems="center"
-          _hover={{
-            textDecoration: 'none',
-          }}
-        >
-          <Text
-            fontWeight={600}
-            color={useColorModeValue('gray.600', 'gray.200')}
-          >
-            Dashboard
-          </Text>
-        </Box>
-        <Box
-          py={2}
-          as="a"
-          href="/expenses"
-          justifyContent="space-between"
-          alignItems="center"
-          _hover={{
-            textDecoration: 'none',
-          }}
-        >
-          <Text
-            fontWeight={600}
-            color={useColorModeValue('gray.600', 'gray.200')}
-          >
-            Expenses
-          </Text>
-        </Box>
-        <Box
-          py={2}
-          as="a"
-          href="/expenses/add"
-          justifyContent="space-between"
-          alignItems="center"
-          _hover={{
-            textDecoration: 'none',
-          }}
-        >
-          <Text
-            fontWeight={600}
-            color={useColorModeValue('gray.600', 'gray.200')}
-          >
-            Add Expense
-          </Text>
-        </Box>
-        <Box
-          py={2}
-          onClick={logout}
-          cursor="pointer"
-          justifyContent="space-between"
-          alignItems="center"
-          _hover={{
-            textDecoration: 'none',
-          }}
-        >
-          <Text
-            fontWeight={600}
-            color={useColorModeValue('gray.600', 'gray.200')}
-          >
-            Sign Out
-          </Text>
-        </Box>
-      </Stack>
-    </Stack>
+      <Flex
+        as="nav"
+        aria-label="Main"
+        display={{ base: 'flex', md: 'none' }}
+        position="fixed"
+        bottom={3}
+        left={3}
+        right={3}
+        zIndex={10}
+        bg="white"
+        border="1px solid"
+        borderColor="line"
+        borderRadius="20px"
+        boxShadow="0 12px 32px -12px rgba(22, 27, 46, 0.25)"
+        px={2}
+        py={2}
+        justify="space-around"
+      >
+        {NAV_ITEMS.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end} style={{ flex: 1 }}>
+            {({ isActive }) => (
+              <Flex
+                direction="column"
+                align="center"
+                gap={0.5}
+                py={1.5}
+                borderRadius="14px"
+                color={isActive ? 'brand.600' : 'muted'}
+                bg={isActive ? 'brand.50' : 'transparent'}
+              >
+                <Icon as={item.icon} boxSize={5} strokeWidth={isActive ? 2.4 : 2} />
+                <Text fontSize="11px" fontWeight={600}>
+                  {item.label}
+                </Text>
+              </Flex>
+            )}
+          </NavLink>
+        ))}
+      </Flex>
+    </>
   );
 };
 

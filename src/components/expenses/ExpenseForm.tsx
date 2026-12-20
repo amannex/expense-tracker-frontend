@@ -2,20 +2,24 @@ import { useState } from 'react';
 import {
   Box,
   Button,
+  Flex,
   FormControl,
-  FormLabel,
-  Input,
-  Select,
-  Textarea,
-  Text,
   FormErrorMessage,
-  VStack,
+  FormLabel,
+  Grid,
+  Icon,
+  Input,
+  SimpleGrid,
+  Text,
+  Textarea,
   useToast,
 } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { ExpenseFormData } from '../../types';
 import { CURRENCIES, useCurrency } from '../../context/CurrencyContext';
+import { EXPENSE_CATEGORIES, getCategoryStyle } from '../../constants/categoryColors';
+import Panel from '../ui/Panel';
 
 interface ExpenseFormProps {
   initialData?: ExpenseFormData;
@@ -23,43 +27,34 @@ interface ExpenseFormProps {
   isEditing?: boolean;
 }
 
-const EXPENSE_CATEGORIES = [
-  'Food',
-  'Transportation',
-  'Entertainment',
-  'Housing',
-  'Utilities',
-  'Healthcare',
-  'Education',
-  'Shopping',
-  'Travel',
-  'Other',
-];
-
 const ExpenseForm = ({ initialData, onSubmit, isEditing = false }: ExpenseFormProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
   const { currency } = useCurrency();
   const selectedCurrency = CURRENCIES.find((option) => option.code === currency);
-  
-  const defaultValues: ExpenseFormData = initialData || {
-    amount: 0,
+
+  const defaultValues = (initialData || {
+    amount: undefined,
     category: '',
     date: new Date().toISOString().split('T')[0],
     description: '',
-  };
-  
+  }) as ExpenseFormData;
+
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<ExpenseFormData>({ defaultValues });
-  
+
+  const selectedCategory = watch('category');
+
   const handleFormSubmit = async (data: ExpenseFormData) => {
     setIsSubmitting(true);
     try {
-      await onSubmit(data);
+      await onSubmit({ ...data, amount: Number(data.amount) });
       toast({
         title: isEditing ? 'Expense updated' : 'Expense added',
         status: 'success',
@@ -70,8 +65,8 @@ const ExpenseForm = ({ initialData, onSubmit, isEditing = false }: ExpenseFormPr
     } catch (error: any) {
       console.error('Form submission error:', error);
       toast({
-        title: 'Error',
-        description: error.message || 'Something went wrong',
+        title: isEditing ? 'Could not update the expense' : 'Could not add the expense',
+        description: error.message || 'Check your connection and try again.',
         status: 'error',
         duration: 5000,
         isClosable: true,
@@ -80,80 +75,132 @@ const ExpenseForm = ({ initialData, onSubmit, isEditing = false }: ExpenseFormPr
       setIsSubmitting(false);
     }
   };
-  
+
   return (
-    <Box
-      as="form"
-      onSubmit={handleSubmit(handleFormSubmit)}
-      bg="white"
-      p={6}
-      borderRadius="lg"
-      boxShadow="md"
-      width="100%"
-    >
-      <VStack spacing={4}>
-        <FormControl isInvalid={!!errors.amount}>
-          <FormLabel htmlFor="amount">Amount ({currency})</FormLabel>
-          <Input
-            id="amount"
-            type="number"
-            step="0.01"
-            {...register('amount', {
-              required: 'Amount is required',
-              min: { value: 0.01, message: 'Amount must be greater than 0' },
-            })}
-          />
-          <Text mt={1} fontSize="sm" color="gray.500">
-            Enter the amount in {selectedCurrency?.name}. You can change the currency from the dashboard.
-          </Text>
-          <FormErrorMessage>{errors.amount?.message}</FormErrorMessage>
-        </FormControl>
-        
-        <FormControl isInvalid={!!errors.category}>
-          <FormLabel htmlFor="category">Category</FormLabel>
-          <Select
-            id="category"
-            placeholder="Select category"
-            {...register('category', { required: 'Category is required' })}
-          >
-            {EXPENSE_CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </Select>
-          <FormErrorMessage>{errors.category?.message}</FormErrorMessage>
-        </FormControl>
-        
-        <FormControl isInvalid={!!errors.date}>
-          <FormLabel htmlFor="date">Date</FormLabel>
-          <Input
-            id="date"
-            type="date"
-            {...register('date', { required: 'Date is required' })}
-          />
-          <FormErrorMessage>{errors.date?.message}</FormErrorMessage>
-        </FormControl>
-        
-        <FormControl isInvalid={!!errors.description}>
-          <FormLabel htmlFor="description">Description</FormLabel>
-          <Textarea
-            id="description"
-            {...register('description', { required: 'Description is required' })}
-          />
-          <FormErrorMessage>{errors.description?.message}</FormErrorMessage>
-        </FormControl>
-        
-        <Button
-          type="submit"
-          colorScheme="brand"
-          width="full"
-          mt={4}
-          isLoading={isSubmitting}
-        >
-          {isEditing ? 'Update Expense' : 'Add Expense'}
+    <Box as="form" onSubmit={handleSubmit(handleFormSubmit)} noValidate>
+      <Grid templateColumns={{ base: '1fr', lg: '1fr 1fr' }} gap={6} alignItems="start">
+        <Panel>
+          <FormControl isInvalid={!!errors.amount} mb={6}>
+            <FormLabel htmlFor="amount">Amount</FormLabel>
+            <Flex
+              align="center"
+              borderBottom="2px solid"
+              borderColor={errors.amount ? 'red.400' : 'line'}
+              _focusWithin={{ borderColor: 'brand.500' }}
+              transition="border-color 0.15s"
+              pb={1}
+            >
+              <Text fontFamily="heading" fontSize={{ base: '3xl', md: '5xl' }} fontWeight={600} color="muted" mr={2}>
+                {selectedCurrency?.symbol}
+              </Text>
+              <Input
+                id="amount"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                placeholder="0.00"
+                variant="unstyled"
+                className="num"
+                fontFamily="heading"
+                fontSize={{ base: '3xl', md: '5xl' }}
+                fontWeight={700}
+                letterSpacing="-0.03em"
+                h="auto"
+                autoFocus={!isEditing}
+                {...register('amount', {
+                  required: 'Enter an amount',
+                  min: { value: 0.01, message: 'The amount must be more than 0' },
+                })}
+              />
+            </Flex>
+            <Text mt={2} fontSize="sm" color="muted">
+              In {selectedCurrency?.name}. Change the currency from the dashboard.
+            </Text>
+            <FormErrorMessage>{errors.amount?.message}</FormErrorMessage>
+          </FormControl>
+
+          <FormControl isInvalid={!!errors.description} mb={5}>
+            <FormLabel htmlFor="description">What was it for?</FormLabel>
+            <Textarea
+              id="description"
+              rows={3}
+              placeholder="Groceries at the weekly market"
+              {...register('description', { required: 'Add a short description' })}
+            />
+            <FormErrorMessage>{errors.description?.message}</FormErrorMessage>
+          </FormControl>
+
+          <FormControl isInvalid={!!errors.date}>
+            <FormLabel htmlFor="date">Date</FormLabel>
+            <Input id="date" type="date" {...register('date', { required: 'Pick a date' })} />
+            <FormErrorMessage>{errors.date?.message}</FormErrorMessage>
+          </FormControl>
+        </Panel>
+
+        <Panel>
+          <FormControl isInvalid={!!errors.category} as="fieldset">
+            <FormLabel as="legend">Category</FormLabel>
+            <input type="hidden" {...register('category', { required: 'Choose a category' })} />
+            <SimpleGrid columns={{ base: 2, sm: 3, lg: 2, xl: 3 }} spacing={2.5} role="radiogroup" aria-label="Category">
+              {EXPENSE_CATEGORIES.map((category) => {
+                const style = getCategoryStyle(category);
+                const active = selectedCategory === category;
+                return (
+                  <Flex
+                    as="button"
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    key={category}
+                    onClick={() => setValue('category', category, { shouldValidate: true, shouldDirty: true })}
+                    direction="column"
+                    align="flex-start"
+                    gap={2}
+                    p={3}
+                    borderRadius="14px"
+                    border="1.5px solid"
+                    borderColor={active ? style.text : 'line'}
+                    bg={active ? style.background : 'white'}
+                    textAlign="left"
+                    transition="border-color 0.15s, background 0.15s"
+                    _hover={{ borderColor: active ? style.text : '#CDD2DF' }}
+                    _focusVisible={{ boxShadow: 'outline', outline: 'none' }}
+                  >
+                    <Flex
+                      boxSize={8}
+                      borderRadius="10px"
+                      align="center"
+                      justify="center"
+                      bg={active ? 'white' : style.background}
+                      color={style.text}
+                    >
+                      <Icon as={style.icon} boxSize={4} strokeWidth={2.2} />
+                    </Flex>
+                    <Text fontSize="sm" fontWeight={600} color={active ? style.text : 'ink'}>
+                      {category}
+                    </Text>
+                  </Flex>
+                );
+              })}
+            </SimpleGrid>
+            <FormErrorMessage>{errors.category?.message}</FormErrorMessage>
+          </FormControl>
+        </Panel>
+      </Grid>
+
+      <Flex
+        mt={6}
+        gap={3}
+        justify="flex-end"
+        direction={{ base: 'column-reverse', sm: 'row' }}
+      >
+        <Button variant="soft" onClick={() => navigate(-1)} isDisabled={isSubmitting}>
+          Cancel
         </Button>
-      </VStack>
+        <Button type="submit" colorScheme="brand" isLoading={isSubmitting} minW="160px">
+          {isEditing ? 'Save changes' : 'Add expense'}
+        </Button>
+      </Flex>
     </Box>
   );
 };

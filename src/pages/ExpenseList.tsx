@@ -1,144 +1,92 @@
-import { useState, useEffect } from 'react';
-import {
-  Box,
-  Heading,
-  Button,
-  HStack,
-  useToast,
-  Skeleton,
-  SkeletonText,
-} from '@chakra-ui/react';
-import { PlusIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Button, Icon, Text, useToast } from '@chakra-ui/react';
+import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ExpenseFilters from '../components/expenses/ExpenseFilters';
 import ExpenseListComponent from '../components/expenses/ExpenseList';
+import PageHeader from '../components/ui/PageHeader';
+import Panel from '../components/ui/Panel';
 import { expenseService } from '../services/api';
 import { Expense, ExpenseFilters as FilterType } from '../types';
+import { useCurrency } from '../context/CurrencyContext';
+import { sumAmounts } from '../utils/expenses';
 
 const ExpenseList = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [filters, setFilters] = useState<FilterType>({});
   const toast = useToast();
-  
+  const { formatCurrency } = useCurrency();
+
+  const showError = (title: string, error: any) =>
+    toast({
+      title,
+      description: error?.message || 'Check your connection and try again.',
+      status: 'error',
+      duration: 5000,
+      isClosable: true,
+    });
+
   useEffect(() => {
-    fetchExpenses();
+    handleFilter({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  
-  const fetchExpenses = async () => {
-    setIsLoading(true);
-    try {
-      const response = await expenseService.getAll();
-      setExpenses(response.data);
-    } catch (error: any) {
-      console.error('Error fetching expenses:', error);
-      toast({
-        title: 'Error fetching expenses',
-        description: error.message || 'Something went wrong',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  
+
   const handleDelete = async (id: string) => {
-    try {
-      await expenseService.delete(id);
-      setExpenses(expenses.filter(expense => expense.id !== id));
-    } catch (error: any) {
-      toast({
-        title: 'Error deleting expense',
-        description: error.message || 'Something went wrong',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
-    }
+    await expenseService.delete(id);
+    setExpenses((current) => current.filter((expense) => expense.id !== id));
   };
-  
-  const handleFilter = async (newFilters: FilterType) => {
+
+  const handleFilter = async (filters: FilterType) => {
     setIsLoading(true);
-    setFilters(newFilters);
-    
     try {
       let response;
-      
-      // Determine which API endpoint to call based on filters
-      if (newFilters.category && newFilters.startDate && newFilters.endDate) {
-        // Category and date range filter
-        response = await expenseService.getByCategoryAndDateRange(
-          newFilters.category,
-          newFilters.startDate,
-          newFilters.endDate
-        );
-      } else if (newFilters.startDate && newFilters.endDate) {
-        // Date range filter
-        response = await expenseService.getByDateRange(
-          newFilters.startDate,
-          newFilters.endDate
-        );
-      } else if (newFilters.category && newFilters.date) {
-        // Category and specific date filter
-        response = await expenseService.getByCategory(
-          newFilters.category,
-          newFilters.date
-        );
-      } else if (newFilters.date) {
-        // Specific date filter
-        response = await expenseService.getByDate(newFilters.date);
+      if (filters.category && filters.startDate && filters.endDate) {
+        response = await expenseService.getByCategoryAndDateRange(filters.category, filters.startDate, filters.endDate);
+      } else if (filters.startDate && filters.endDate) {
+        response = await expenseService.getByDateRange(filters.startDate, filters.endDate);
+      } else if (filters.category && filters.date) {
+        response = await expenseService.getByCategory(filters.category, filters.date);
+      } else if (filters.date) {
+        response = await expenseService.getByDate(filters.date);
       } else {
-        // No filters, get all
         response = await expenseService.getAll();
       }
-      
       setExpenses(response.data);
     } catch (error: any) {
-      console.error('Error applying filters:', error);
-      toast({
-        title: 'Error filtering expenses',
-        description: error.message || 'Something went wrong',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
+      console.error('Error loading expenses:', error);
+      showError('Could not load expenses', error);
     } finally {
       setIsLoading(false);
     }
   };
-  
+
   return (
-    <Box>
-      <HStack justify="space-between" mb={6}>
-        <Heading as="h1" size="xl">
-          Expenses
-        </Heading>
-        <Button
-          as={Link}
-          to="/expenses/add"
-          leftIcon={<PlusIcon size={18} />}
-          colorScheme="brand"
-        >
-          Add Expense
-        </Button>
-      </HStack>
-      
+    <>
+      <PageHeader
+        title="Expenses"
+        subtitle={
+          isLoading ? 'Loading…' : (
+            <>
+              {expenses.length} {expenses.length === 1 ? 'expense' : 'expenses'} totalling{' '}
+              <Text as="span" className="num" color="ink" fontWeight={600}>
+                {formatCurrency(sumAmounts(expenses))}
+              </Text>
+            </>
+          )
+        }
+        actions={
+          <Button as={Link} to="/expenses/add" colorScheme="brand" leftIcon={<Icon as={Plus} boxSize={4} />}>
+            Add expense
+          </Button>
+        }
+      />
+
       <ExpenseFilters onFilter={handleFilter} />
-      
-      {isLoading ? (
-        <Box bg="white" p={6} borderRadius="lg" boxShadow="md">
-          <Skeleton height="48px" mb={6} />
-          <SkeletonText mt={4} noOfLines={6} spacing={4} skeletonHeight={4} />
-        </Box>
-      ) : (
-        <ExpenseListComponent 
-          expenses={expenses} 
-          onDelete={handleDelete} 
-        />
-      )}
-    </Box>
+
+      <Panel>
+        <ExpenseListComponent expenses={expenses} onDelete={handleDelete} isLoading={isLoading} grouped />
+      </Panel>
+    </>
   );
 };
 

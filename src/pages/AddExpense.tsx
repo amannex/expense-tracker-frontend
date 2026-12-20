@@ -1,40 +1,18 @@
-import {
-  Box,
-  Heading,
-  useToast,
-} from '@chakra-ui/react';
 import { expenseService } from '../services/api';
 import ExpenseForm from '../components/expenses/ExpenseForm';
+import PageHeader from '../components/ui/PageHeader';
 import { ExpenseFormData } from '../types';
 
 const AddExpense = () => {
-  const toast = useToast();
-  
   const handleAddExpense = async (data: ExpenseFormData) => {
-    try {
-      await expenseService.create(data);
-      return Promise.resolve();
-    } catch (error: any) {
-      console.error('Error adding expense:', error);
-      toast({
-        title: 'Error adding expense',
-        description: error.message || 'Something went wrong',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
-      return Promise.reject(error);
-    }
+    await expenseService.create(data);
   };
-  
+
   return (
-    <Box>
-      <Heading as="h1" size="xl" mb={6}>
-        Add New Expense
-      </Heading>
-      
+    <>
+      <PageHeader title="Add expense" subtitle="Log what you spent so your monthly totals stay accurate." />
       <ExpenseForm onSubmit={handleAddExpense} />
-    </Box>
+    </>
   );
 };
 

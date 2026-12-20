@@ -12,8 +12,8 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
   if (isLoading) {
     return (
-      <Center h="100vh">
-        <Spinner size="xl" color="brand.500" thickness="4px" />
+      <Center h="100vh" bg="canvas">
+        <Spinner size="lg" color="brand.500" thickness="3px" />
       </Center>
     );
   }
