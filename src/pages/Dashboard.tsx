@@ -11,6 +11,7 @@ import ExpenseList from '../components/expenses/ExpenseList';
 import PageHeader from '../components/ui/PageHeader';
 import Panel from '../components/ui/Panel';
 import CurrencyMenu from '../components/ui/CurrencyMenu';
+import TelegramConnect from '../components/telegram/TelegramConnect';
 import { expenseService } from '../services/api';
 import { Expense } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -72,6 +73,7 @@ const Dashboard = () => {
         actions={
           <>
             <CurrencyMenu />
+            <TelegramConnect />
             <Button as={Link} to="/expenses/add" colorScheme="brand" leftIcon={<Icon as={Plus} boxSize={4} />}>
               Add expense
             </Button>
