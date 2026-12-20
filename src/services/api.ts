@@ -69,6 +69,14 @@ export const preferencesService = {
   update: (currency: string) => api.put('/users/me/preferences', { currency }, { skipAuthRedirect: true }),
 };
 
+// Linking a Telegram chat to this account for the expense bot.
+export const telegramService = {
+  status: () =>
+    api.get<{ linked: boolean; linkedAt: string | null }>('/telegram/status', { skipAuthRedirect: true }),
+  createLinkCode: () => api.post<{ code: string; expiresAt: string }>('/telegram/link-code'),
+  unlink: () => api.delete('/telegram/link'),
+};
+
 // Auth service
 export const authService = {
   login: (credentials: { username: string; password: string }) => 
