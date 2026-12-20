@@ -1,22 +1,43 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+  Car,
+  Clapperboard,
+  GraduationCap,
+  HeartPulse,
+  Home,
+  Plane,
+  Shapes,
+  ShoppingBag,
+  Utensils,
+  Zap,
+} from 'lucide-react';
+
 export interface CategoryColor {
   text: string;
   background: string;
+  /** Solid swatch used in bars and charts. */
+  solid: string;
+  icon: LucideIcon;
 }
 
+// Ten hues spread around the wheel so neighbouring segments in the
+// spending ribbon stay distinguishable.
 export const CATEGORY_COLORS: Record<string, CategoryColor> = {
-  Food: { text: '#2563eb', background: '#eaf2ff' },
-  Transportation: { text: '#6366f1', background: '#eef2ff' },
-  Entertainment: { text: '#8b5cf6', background: '#f3edff' },
-  Housing: { text: '#0f766e', background: '#e6f7f4' },
-  Utilities: { text: '#0891b2', background: '#e8f8fb' },
-  Healthcare: { text: '#4f46e5', background: '#eef0ff' },
-  Education: { text: '#64748b', background: '#f1f5f9' },
-  Shopping: { text: '#0e7490', background: '#e8f7fb' },
-  Travel: { text: '#059669', background: '#e7f8f0' },
-  Other: { text: '#475569', background: '#f1f5f9' },
+  Food: { text: '#B45309', background: '#FEF3E2', solid: '#F59E0B', icon: Utensils },
+  Transportation: { text: '#1D4ED8', background: '#E8EFFE', solid: '#3B82F6', icon: Car },
+  Entertainment: { text: '#BE185D', background: '#FDEAF3', solid: '#EC4899', icon: Clapperboard },
+  Housing: { text: '#4338CA', background: '#ECEBFF', solid: '#6366F1', icon: Home },
+  Utilities: { text: '#A16207', background: '#FDF6D8', solid: '#EAB308', icon: Zap },
+  Healthcare: { text: '#B91C1C', background: '#FDECEC', solid: '#EF4444', icon: HeartPulse },
+  Education: { text: '#0F766E', background: '#E3F6F3', solid: '#14B8A6', icon: GraduationCap },
+  Shopping: { text: '#7E22CE', background: '#F4EAFE', solid: '#A855F7', icon: ShoppingBag },
+  Travel: { text: '#047857', background: '#E4F6EE', solid: '#10B981', icon: Plane },
+  Other: { text: '#475569', background: '#EEF1F5', solid: '#94A3B8', icon: Shapes },
 };
 
-export const DEFAULT_CATEGORY_COLOR: CategoryColor = {
-  text: '#475569',
-  background: '#f1f5f9',
-};
+export const DEFAULT_CATEGORY_COLOR: CategoryColor = CATEGORY_COLORS.Other;
+
+export const EXPENSE_CATEGORIES = Object.keys(CATEGORY_COLORS);
+
+export const getCategoryStyle = (category: string): CategoryColor =>
+  CATEGORY_COLORS[category] || DEFAULT_CATEGORY_COLOR;

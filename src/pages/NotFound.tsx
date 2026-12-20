@@ -1,51 +1,24 @@
-import {
-  Box,
-  Button,
-  Flex,
-  Heading,
-  Text,
-  VStack,
-  useColorModeValue,
-} from '@chakra-ui/react';
-import { HomeIcon } from 'lucide-react';
+import { Button, Flex, Heading, Icon, Text } from '@chakra-ui/react';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-const NotFound = () => {
-  return (
-    <Flex
-      minH="100vh"
-      align="center"
-      justify="center"
-      bg={useColorModeValue('gray.50', 'gray.800')}
-    >
-      <VStack spacing={8} mx="auto" maxW="lg" py={12} px={6} textAlign="center">
-        <Heading
-          display="inline-block"
-          as="h1"
-          size="4xl"
-          bg={useColorModeValue('brand.500', 'brand.300')}
-          backgroundClip="text"
-          color="transparent"
-        >
-          404
-        </Heading>
-        <Heading as="h2" size="xl">
-          Page Not Found
-        </Heading>
-        <Text fontSize="lg" color="gray.600">
-          The page you're looking for doesn't exist or has been moved.
-        </Text>
-        <Button
-          as={Link}
-          to="/"
-          colorScheme="brand"
-          leftIcon={<HomeIcon size={16} />}
-        >
-          Go to Home
-        </Button>
-      </VStack>
+const NotFound = () => (
+  <Flex minH="100vh" align="center" justify="center" bg="canvas" px={6}>
+    <Flex direction="column" align="center" textAlign="center" maxW="420px">
+      <Heading as="p" fontSize={{ base: '96px', md: '140px' }} lineHeight="1" color="brand.500" letterSpacing="-0.06em">
+        404
+      </Heading>
+      <Heading as="h1" fontSize="2xl" mt={4}>
+        This page doesn’t exist
+      </Heading>
+      <Text color="muted" mt={2}>
+        The link may be old or mistyped. Your expenses are safe on the dashboard.
+      </Text>
+      <Button as={Link} to="/" colorScheme="brand" mt={8} leftIcon={<Icon as={ArrowLeft} boxSize={4} />}>
+        Go to dashboard
+      </Button>
     </Flex>
-  );
-};
+  </Flex>
+);
 
 export default NotFound;

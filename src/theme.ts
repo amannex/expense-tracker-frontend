@@ -1,95 +1,151 @@
-import { extendTheme } from '@chakra-ui/react';
+import { extendTheme, type ThemeConfig } from '@chakra-ui/react';
 
+const config: ThemeConfig = { initialColorMode: 'light', useSystemColorMode: false };
+
+// Palette
+// canvas  #F3F4F8  app background
+// surface #FFFFFF  panels
+// ink     #161B2E  text and the dark hero panel
+// muted   #646B82  secondary text
+// line    #E4E7EF  borders
+// cobalt  #3D4EF0  primary actions and focus
 const theme = extendTheme({
+  config,
   colors: {
+    canvas: '#F3F4F8',
+    ink: '#161B2E',
+    muted: '#646B82',
+    line: '#E4E7EF',
     brand: {
-      50: '#ecfdf5',
-      100: '#d1fae5',
-      200: '#a7f3d0',
-      300: '#6ee7b7',
-      400: '#34d399',
-      500: '#10b981',
-      600: '#059669',
-      700: '#047857',
-      800: '#065f46',
-      900: '#064e3b',
-    },
-    accent: {
-      50: '#e6fbff',
-      100: '#b3f1ff',
-      200: '#80e8ff',
-      300: '#4ddfff',
-      400: '#1ad6ff',
-      500: '#00c7ff', // secondary
-      600: '#00a3d6',
-      700: '#007fad',
-      800: '#005b84',
-      900: '#00375c',
+      50: '#EEF0FF',
+      100: '#DDE1FF',
+      200: '#BCC3FF',
+      300: '#949FFB',
+      400: '#6877F6',
+      500: '#3D4EF0',
+      600: '#2F3DD0',
+      700: '#2631A8',
+      800: '#1E2780',
+      900: '#161D5C',
     },
   },
   fonts: {
-    heading: "'Inter', sans-serif",
-    body: "'Inter', sans-serif",
+    heading: "'Bricolage Grotesque', 'Geist', system-ui, sans-serif",
+    body: "'Geist', system-ui, -apple-system, sans-serif",
+  },
+  radii: {
+    panel: '20px',
+  },
+  shadows: {
+    outline: '0 0 0 3px rgba(61, 78, 240, 0.35)',
+    panel: '0 1px 2px rgba(22, 27, 46, 0.04), 0 8px 24px -12px rgba(22, 27, 46, 0.10)',
   },
   styles: {
     global: {
       body: {
-        bg: '#f6f8f7',
-        color: 'gray.800',
+        bg: 'canvas',
+        color: 'ink',
+        WebkitFontSmoothing: 'antialiased',
+      },
+      '.num': {
+        fontVariantNumeric: 'tabular-nums',
+      },
+      '@media (prefers-reduced-motion: reduce)': {
+        '*': { transition: 'none !important', animation: 'none !important' },
       },
     },
   },
   components: {
     Heading: {
       baseStyle: {
-        color: 'gray.900',
-        fontWeight: '700',
-        letterSpacing: '-0.02em',
-      },
-      sizes: {
-        xl: {
-          fontSize: { base: '2xl', md: '3xl' },
-          lineHeight: 1.15,
-        },
-        md: {
-          fontSize: 'lg',
-          lineHeight: 1.3,
-        },
-      },
-    },
-    Text: {
-      baseStyle: {
-        lineHeight: 1.5,
+        color: 'ink',
+        fontWeight: 700,
+        letterSpacing: '-0.025em',
       },
     },
     Button: {
       baseStyle: {
-        fontWeight: 'semibold',
-        borderRadius: 'md',
+        fontWeight: 600,
+        borderRadius: '12px',
       },
       variants: {
-        solid: {
-          bg: 'brand.500',
-          color: 'white',
-          _hover: {
-            bg: 'brand.600',
-          },
+        solid: (props: { colorScheme: string }) =>
+          props.colorScheme === 'brand'
+            ? {
+                bg: 'brand.500',
+                color: 'white',
+                _hover: { bg: 'brand.600', _disabled: { bg: 'brand.500' } },
+                _active: { bg: 'brand.700' },
+              }
+            : {},
+        soft: {
+          bg: 'white',
+          color: 'ink',
+          border: '1px solid',
+          borderColor: 'line',
+          _hover: { bg: '#F8F9FC', borderColor: '#D5D9E5' },
+          _active: { bg: '#EEF0F5' },
         },
+      },
+    },
+    Input: {
+      defaultProps: { focusBorderColor: 'brand.500' },
+      variants: {
         outline: {
-          borderColor: 'brand.500',
-          color: 'brand.500',
-          _hover: {
-            bg: 'brand.50',
+          field: {
+            bg: 'white',
+            borderRadius: '12px',
+            borderColor: 'line',
+            _hover: { borderColor: '#CDD2DF' },
           },
         },
       },
     },
-    Card: {
+    Select: {
+      defaultProps: { focusBorderColor: 'brand.500' },
+      variants: {
+        outline: {
+          field: {
+            bg: 'white',
+            borderRadius: '12px',
+            borderColor: 'line',
+            _hover: { borderColor: '#CDD2DF' },
+          },
+        },
+      },
+    },
+    Textarea: {
+      defaultProps: { focusBorderColor: 'brand.500' },
+      variants: {
+        outline: {
+          bg: 'white',
+          borderRadius: '12px',
+          borderColor: 'line',
+          _hover: { borderColor: '#CDD2DF' },
+        },
+      },
+    },
+    FormLabel: {
       baseStyle: {
-        container: {
-          borderRadius: 'xl',
-          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.06)',
-          overflow: 'hidden',
+        fontSize: 'sm',
+        fontWeight: 600,
+        color: 'ink',
+        mb: 1.5,
+      },
+    },
+    Menu: {
+      baseStyle: {
+        list: {
+          borderRadius: '14px',
+          borderColor: 'line',
+          boxShadow: 'panel',
+          py: 1.5,
+        },
+        item: {
+          fontSize: 'sm',
+          mx: 1.5,
+          w: 'auto',
+          borderRadius: '8px',
         },
       },
     },

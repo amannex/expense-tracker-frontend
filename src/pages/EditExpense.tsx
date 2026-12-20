@@ -1,10 +1,6 @@
 import { useState, useEffect } from 'react';
-import {
-  Box,
-  Heading,
-  useToast,
-  Skeleton,
-} from '@chakra-ui/react';
+import { Grid, Skeleton, useToast } from '@chakra-ui/react';
+import PageHeader from '../components/ui/PageHeader';
 import { useParams, useNavigate } from 'react-router-dom';
 import { expenseService } from '../services/api';
 import ExpenseForm from '../components/expenses/ExpenseForm';
@@ -30,7 +26,7 @@ const EditExpense = () => {
       } catch (error: any) {
         console.error('Error fetching expense:', error);
         toast({
-          title: 'Error fetching expense',
+          title: 'Could not load this expense',
           description: error.message || 'Something went wrong',
           status: 'error',
           duration: 5000,
@@ -59,14 +55,13 @@ const EditExpense = () => {
   
   if (isLoading) {
     return (
-      <Box>
-        <Heading as="h1" size="xl" mb={6}>
-          Edit Expense
-        </Heading>
-        <Box bg="white" p={6} borderRadius="lg" boxShadow="md">
-          <Skeleton height="400px" />
-        </Box>
-      </Box>
+      <>
+        <PageHeader title="Edit expense" />
+        <Grid templateColumns={{ base: '1fr', lg: '1fr 1fr' }} gap={6}>
+          <Skeleton height="360px" borderRadius="20px" />
+          <Skeleton height="360px" borderRadius="20px" />
+        </Grid>
+      </>
     );
   }
   
@@ -83,17 +78,14 @@ const EditExpense = () => {
   };
   
   return (
-    <Box>
-      <Heading as="h1" size="xl" mb={6}>
-        Edit Expense
-      </Heading>
-      
+    <>
+      <PageHeader title="Edit expense" subtitle={expense.description} />
       <ExpenseForm
         initialData={formData}
         onSubmit={handleUpdateExpense}
         isEditing={true}
       />
-    </Box>
+    </>
   );
 };
 

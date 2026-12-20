@@ -1,62 +1,45 @@
-import { useState, useEffect } from 'react';
-import {
-  Box,
-  Card,
-  CardBody,
-  CardHeader,
-  Grid,
-  GridItem,
-  Heading,
-  Button,
-  HStack,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  useToast,
-  Text,
-  SimpleGrid,
-  useBreakpointValue,
-} from '@chakra-ui/react';
-import { PlusIcon } from 'lucide-react';
-import { CheckIcon, ChevronDownIcon } from '@chakra-ui/icons';
+import { useEffect, useState } from 'react';
+import { Button, Grid, GridItem, Icon, useToast } from '@chakra-ui/react';
+import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import ExpenseSummary from '../components/dashboard/ExpenseSummary';
+import dayjs from 'dayjs';
+import MonthHero from '../components/dashboard/MonthHero';
+import SpendingTrend from '../components/dashboard/SpendingTrend';
+import MonthStats from '../components/dashboard/MonthStats';
 import CategoryBreakdown from '../components/dashboard/CategoryBreakdown';
 import ExpenseList from '../components/expenses/ExpenseList';
+import PageHeader from '../components/ui/PageHeader';
+import Panel from '../components/ui/Panel';
+import CurrencyMenu from '../components/ui/CurrencyMenu';
 import { expenseService } from '../services/api';
 import { Expense } from '../types';
-import dayjs from 'dayjs';
-import { CURRENCIES, useCurrency } from '../context/CurrencyContext';
+import { useAuth } from '../context/AuthContext';
+import { inMonth, sortByDateDesc, sumAmounts } from '../utils/expenses';
+import { useBudget } from '../utils/useBudget';
+
+const greeting = () => {
+  const hour = dayjs().hour();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+};
 
 const Dashboard = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [recentExpenses, setRecentExpenses] = useState<Expense[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const toast = useToast();
-  const { currency, setCurrency } = useCurrency();
-  
-  const gridColumns = useBreakpointValue({ base: 1, md: 3 });
-  
-  useEffect(() => {
-    fetchExpenses();
-  }, []);
-  
+  const { user } = useAuth();
+  const { budget, setBudget } = useBudget();
+
   const fetchExpenses = async () => {
-    setIsLoading(true);
     try {
-      // Get all expenses
       const response = await expenseService.getAll();
-      const allExpenses = response.data;
-      setExpenses(allExpenses);
-      
-      // Get recent expenses (last 5)
-      setRecentExpenses(allExpenses.slice(0, 5));
+      setExpenses(response.data);
     } catch (error: any) {
       console.error('Error fetching expenses:', error);
       toast({
-        title: 'Error fetching expenses',
-        description: error.message || 'Something went wrong',
+        title: 'Could not load expenses',
+        description: error.message || 'Check your connection and reload the page.',
         status: 'error',
         duration: 5000,
         isClosable: true,
@@ -65,129 +48,75 @@ const Dashboard = () => {
       setIsLoading(false);
     }
   };
-  
+
+  useEffect(() => {
+    fetchExpenses();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleDelete = async (id: string) => {
-    try {
-      await expenseService.delete(id);
-      // Refresh expenses after deletion
-      fetchExpenses();
-    } catch (error: any) {
-      toast({
-        title: 'Error deleting expense',
-        description: error.message || 'Something went wrong',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
-    }
+    await expenseService.delete(id);
+    setExpenses((current) => current.filter((expense) => expense.id !== id));
   };
-  
-  // Calculate monthly expenses (current month)
-  const currentDate = dayjs();
-  const startOfMonth = currentDate.startOf('month').format('YYYY-MM-DD');
-  const endOfMonth = currentDate.endOf('month').format('YYYY-MM-DD');
-  
-  const monthlyExpenses = expenses.filter(expense => {
-    const expenseDate = dayjs(expense.date);
-    return expenseDate.isAfter(startOfMonth) && expenseDate.isBefore(endOfMonth);
-  });
-  
+
+  const now = dayjs();
+  const thisMonth = expenses.filter((e) => inMonth(e, now));
+  const lastMonthTotal = sumAmounts(expenses.filter((e) => inMonth(e, now.subtract(1, 'month'))));
+  const recent = sortByDateDesc(expenses).slice(0, 6);
+
   return (
-    <Box>
-      <HStack justify="space-between" mb={6}>
-        <Box>
-          <Text
-            color="brand.600"
-            fontSize="xs"
-            fontWeight="bold"
-            letterSpacing="0.08em"
-            textTransform="uppercase"
-            mb={0}
-            lineHeight="1.2"
-          >
-            Welcome back
-          </Text>
-          <Heading as="h1" size="xl" mt={1} lineHeight="1.1">
-            Dashboard
-          </Heading>
-        </Box>
-        <HStack spacing={3}>
-          <Menu placement="bottom-end">
-            <MenuButton
-              as={Button}
-              size="md"
-              width={{ base: '100px', md: '125px' }}
-              borderRadius="lg"
-              bg="white"
-              variant="outline"
-              rightIcon={<ChevronDownIcon />}
-              aria-label="Select currency"
-            >
-              {CURRENCIES.find((option) => option.code === currency)?.symbol} {currency}
-            </MenuButton>
-            <MenuList zIndex={10}>
-              {CURRENCIES.map((option) => (
-                <MenuItem
-                  key={option.code}
-                  icon={option.code === currency ? <CheckIcon /> : undefined}
-                  onClick={() => setCurrency(option.code)}
-                >
-                  {option.symbol} {option.code}
-                </MenuItem>
-              ))}
-            </MenuList>
-          </Menu>
-          <Button
-            as={Link}
-            to="/expenses/add"
-            leftIcon={<PlusIcon size={18} />}
-            colorScheme="brand"
-          >
-            Add Expense
-          </Button>
-        </HStack>
-      </HStack>
-      
-      <ExpenseSummary expenses={monthlyExpenses} period="month" />
-      
-      <Grid
-        templateColumns={{ base: '1fr', lg: '3fr 1fr' }}
-        gap={6}
-        mb={6}
-      >
-        <GridItem>
-          <Card bg="white" variant="outline" borderColor="gray.100" minH="252px">
-            <CardHeader pb={1}>
-              <Heading size="md">Recent Expenses</Heading>
-            </CardHeader>
-            <CardBody pt={4}>
-            <ExpenseList
-              expenses={recentExpenses}
-              onDelete={handleDelete}
-              isLoading={isLoading}
-            />
-            {recentExpenses.length > 0 && (
-              <Box mt={4} textAlign="center">
-                <Button
-                  as={Link}
-                  to="/expenses"
-                  variant="outline"
-                  colorScheme="brand"
-                  size="sm"
-                >
-                  View All Expenses
-                </Button>
-              </Box>
-            )}
-            </CardBody>
-          </Card>
+    <>
+      <PageHeader
+        title={`${greeting()}${user?.username ? `, ${user.username}` : ''}`}
+        subtitle={now.format('dddd, D MMMM YYYY')}
+        actions={
+          <>
+            <CurrencyMenu />
+            <Button as={Link} to="/expenses/add" colorScheme="brand" leftIcon={<Icon as={Plus} boxSize={4} />}>
+              Add expense
+            </Button>
+          </>
+        }
+      />
+
+      <MonthHero
+        thisMonth={thisMonth}
+        lastMonthTotal={lastMonthTotal}
+        budget={budget}
+        onBudgetChange={setBudget}
+        isLoading={isLoading}
+      />
+
+      <Grid templateColumns={{ base: '1fr', lg: '2fr 1fr' }} gap={6} mb={6}>
+        <GridItem minW={0}>
+          <SpendingTrend expenses={expenses} />
         </GridItem>
-        
-        <GridItem>
-          <CategoryBreakdown expenses={monthlyExpenses} />
+        <GridItem minW={0}>
+          <MonthStats expenses={thisMonth} />
         </GridItem>
       </Grid>
-    </Box>
+
+      <Grid templateColumns={{ base: '1fr', lg: '2fr 1fr' }} gap={6}>
+        <GridItem minW={0}>
+          <Panel
+            title="Recent expenses"
+            action={
+              expenses.length > 0 && (
+                <Button as={Link} to="/expenses" variant="ghost" size="sm" color="brand.600">
+                  See all
+                </Button>
+              )
+            }
+          >
+            <ExpenseList expenses={recent} onDelete={handleDelete} isLoading={isLoading} />
+          </Panel>
+        </GridItem>
+        <GridItem minW={0}>
+          <CategoryBreakdown expenses={thisMonth} />
+        </GridItem>
+      </Grid>
+
+    </>
   );
 };
 

@@ -1,129 +1,53 @@
-import { useEffect, useState } from 'react';
-import {
-  Box,
-  Card,
-  CardBody,
-  CardHeader,
-  Heading,
-  Text,
-  useColorModeValue,
-  Progress,
-  VStack,
-  Grid,
-  GridItem,
-} from '@chakra-ui/react';
+import { Box, Flex, Stack, Text } from '@chakra-ui/react';
 import { Expense } from '../../types';
-import { CATEGORY_COLORS, DEFAULT_CATEGORY_COLOR } from '../../constants/categoryColors';
+import { getCategoryStyle } from '../../constants/categoryColors';
 import { useCurrency } from '../../context/CurrencyContext';
+import { sumAmounts, totalsByCategory } from '../../utils/expenses';
+import CategoryIcon from '../ui/CategoryIcon';
+import Panel from '../ui/Panel';
 
-interface CategoryBreakdownProps {
-  expenses: Expense[];
-}
-
-interface CategoryData {
-  name: string;
-  amount: number;
-  percentage: number;
-  color: string;
-}
-
-const CategoryBreakdown = ({ expenses }: CategoryBreakdownProps) => {
-  const [categoryData, setCategoryData] = useState<CategoryData[]>([]);
-  const bgColor = useColorModeValue('white', 'gray.800');
+const CategoryBreakdown = ({ expenses }: { expenses: Expense[] }) => {
   const { formatCurrency } = useCurrency();
-  
-  useEffect(() => {
-    if (expenses.length === 0) {
-      setCategoryData([]);
-      return;
-    }
-    
-    // Calculate totals by category
-    const categoryMap = expenses.reduce((acc, expense) => {
-      const { category, amount } = expense;
-      acc[category] = (acc[category] || 0) + amount;
-      return acc;
-    }, {} as Record<string, number>);
-    
-    // Calculate total amount
-    const totalAmount = expenses.reduce((acc, expense) => acc + expense.amount, 0);
-    
-    // Transform into array with percentages
-    const data = Object.entries(categoryMap)
-      .map(([name, amount]) => ({
-        name,
-        amount,
-        percentage: (amount / totalAmount) * 100,
-        color: (CATEGORY_COLORS[name] || DEFAULT_CATEGORY_COLOR).text,
-      }))
-      .sort((a, b) => b.amount - a.amount);
-    
-    setCategoryData(data);
-  }, [expenses]);
-  
-  if (expenses.length === 0) {
-    return (
-      <Card
-        bg={bgColor}
-        height="100%"
-        variant="outline"
-        borderColor="gray.100"
-      >
-        <CardHeader pb={0}>
-          <Heading size="md">Category Breakdown</Heading>
-        </CardHeader>
-        <CardBody>
-          <Text color="gray.500">No expense data available</Text>
-        </CardBody>
-      </Card>
-    );
-  }
-  
+  const total = sumAmounts(expenses);
+  const categories = totalsByCategory(expenses);
+
   return (
-    <Card
-      bg={bgColor}
-      height="100%"
-      variant="outline"
-      borderColor="gray.100"
-    >
-      <CardHeader pb={0}>
-        <Heading size="md">Category Breakdown</Heading>
-      </CardHeader>
-      <CardBody>
-      
-      <VStack spacing={4} align="stretch">
-        {categoryData.map((category) => (
-          <Box key={category.name}>
-            <Grid templateColumns="1fr auto auto" gap={2} mb={1}>
-              <GridItem>
-                <Text fontSize="sm" fontWeight="semibold">{category.name}</Text>
-              </GridItem>
-              <GridItem>
-                <Text fontSize="sm" fontWeight="bold" color={category.color}>
-                  {formatCurrency(category.amount)}
-                </Text>
-              </GridItem>
-              <GridItem>
-                <Text fontSize="xs" color="gray.500">
-                  {category.percentage.toFixed(1)}%
-                </Text>
-              </GridItem>
-            </Grid>
-            <Progress
-              value={category.percentage}
-              size="sm"
-              borderRadius="full"
-              sx={{
-                '& > div': {
-                  background: category.color,
-                },
-              }}
-            />
-          </Box>
-        ))}
-      </VStack>
-      </CardBody>
-    </Card>
+    <Panel title="Where it went" h="full">
+      {categories.length === 0 ? (
+        <Text color="muted" fontSize="sm">
+          Add an expense this month to see how your spending splits across categories.
+        </Text>
+      ) : (
+        <Stack spacing={4}>
+          {categories.map((c) => {
+            const pct = total > 0 ? (c.amount / total) * 100 : 0;
+            return (
+              <Flex key={c.name} align="center" gap={3}>
+                <CategoryIcon category={c.name} size={9} />
+                <Box flex={1} minW={0}>
+                  <Flex justify="space-between" align="baseline" mb={1.5} gap={2}>
+                    <Text fontSize="sm" fontWeight={600} noOfLines={1}>
+                      {c.name}
+                    </Text>
+                    <Text fontSize="sm" className="num" fontWeight={600}>
+                      {formatCurrency(c.amount)}
+                    </Text>
+                  </Flex>
+                  <Flex align="center" gap={2}>
+                    <Box flex={1} h="6px" bg="#EEF0F5" borderRadius="full" overflow="hidden">
+                      <Box h="full" w={`${pct}%`} bg={getCategoryStyle(c.name).solid} borderRadius="full" />
+                    </Box>
+                    <Text fontSize="xs" color="muted" className="num" w="34px" textAlign="right">
+                      {pct.toFixed(0)}%
+                    </Text>
+                  </Flex>
+                </Box>
+              </Flex>
+            );
+          })}
+        </Stack>
+      )}
+    </Panel>
   );
 };
 
