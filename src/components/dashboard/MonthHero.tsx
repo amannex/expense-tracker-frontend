@@ -23,7 +23,7 @@ import { ArrowDownRight, ArrowUpRight, Pencil } from 'lucide-react';
 import dayjs from 'dayjs';
 import { Expense } from '../../types';
 import { getCategoryStyle } from '../../constants/categoryColors';
-import { CURRENCIES, useCurrency } from '../../context/CurrencyContext';
+import { decimalsRule, useCurrency } from '../../context/CurrencyContext';
 import { sumAmounts, totalsByCategory } from '../../utils/expenses';
 
 interface MonthHeroProps {
@@ -37,12 +37,13 @@ interface MonthHeroProps {
 const BudgetEditor = ({ budget, onSave }: { budget: number; onSave: (v: number) => void }) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [value, setValue] = useState(String(budget));
-  const { currency } = useCurrency();
-  const symbol = CURRENCIES.find((c) => c.code === currency)?.symbol;
+  const { option, fractionDigits, amountStep } = useCurrency();
+  const symbol = option.symbol;
+  const decimalsError = value ? decimalsRule(fractionDigits)(value) : true;
 
   const save = () => {
     const next = Number(value);
-    if (next > 0) {
+    if (next > 0 && decimalsError === true) {
       onSave(next);
       onClose();
     }
@@ -80,13 +81,19 @@ const BudgetEditor = ({ budget, onSave }: { budget: number; onSave: (v: number) 
               <Input
                 type="number"
                 min={1}
-                step="any"
+                step={amountStep}
+                isInvalid={decimalsError !== true}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 autoFocus
                 aria-label="Monthly budget"
               />
             </InputGroup>
+            {decimalsError !== true && (
+              <Text fontSize="xs" color="red.500" mt={-2} mb={3}>
+                {decimalsError}
+              </Text>
+            )}
             <Button type="submit" colorScheme="brand" size="sm" w="full">
               Save budget
             </Button>

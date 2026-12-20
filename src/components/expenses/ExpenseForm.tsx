@@ -17,7 +17,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { ExpenseFormData } from '../../types';
-import { CURRENCIES, useCurrency } from '../../context/CurrencyContext';
+import { decimalsRule, useCurrency } from '../../context/CurrencyContext';
 import { EXPENSE_CATEGORIES, getCategoryStyle } from '../../constants/categoryColors';
 import Panel from '../ui/Panel';
 
@@ -31,8 +31,7 @@ const ExpenseForm = ({ initialData, onSubmit, isEditing = false }: ExpenseFormPr
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
-  const { currency } = useCurrency();
-  const selectedCurrency = CURRENCIES.find((option) => option.code === currency);
+  const { option: selectedCurrency, fractionDigits, amountStep } = useCurrency();
 
   const defaultValues = (initialData || {
     amount: undefined,
@@ -91,14 +90,14 @@ const ExpenseForm = ({ initialData, onSubmit, isEditing = false }: ExpenseFormPr
               pb={1}
             >
               <Text fontFamily="heading" fontSize={{ base: '3xl', md: '5xl' }} fontWeight={600} color="muted" mr={2}>
-                {selectedCurrency?.symbol}
+                {selectedCurrency.symbol}
               </Text>
               <Input
                 id="amount"
                 type="number"
-                inputMode="decimal"
-                step="0.01"
-                placeholder="0.00"
+                inputMode={fractionDigits === 0 ? 'numeric' : 'decimal'}
+                step={amountStep}
+                placeholder={(0).toFixed(fractionDigits)}
                 variant="unstyled"
                 className="num"
                 fontFamily="heading"
@@ -109,12 +108,13 @@ const ExpenseForm = ({ initialData, onSubmit, isEditing = false }: ExpenseFormPr
                 autoFocus={!isEditing}
                 {...register('amount', {
                   required: 'Enter an amount',
-                  min: { value: 0.01, message: 'The amount must be more than 0' },
+                  min: { value: amountStep, message: 'The amount must be more than 0' },
+                  validate: decimalsRule(fractionDigits),
                 })}
               />
             </Flex>
             <Text mt={2} fontSize="sm" color="muted">
-              In {selectedCurrency?.name}. Change the currency from the dashboard.
+              In {selectedCurrency.name}. You can change the currency from the dashboard, but saved amounts aren't converted.
             </Text>
             <FormErrorMessage>{errors.amount?.message}</FormErrorMessage>
           </FormControl>

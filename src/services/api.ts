@@ -1,5 +1,12 @@
 import axios from 'axios';
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Don't clear the token and redirect to /login on a 401/403 from this request. */
+    skipAuthRedirect?: boolean;
+  }
+}
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 // Create axios instance
@@ -30,7 +37,8 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    if (error.response && [401, 403].includes(error.response.status)) {
+    // Preference calls opt out so a missing endpoint on an older backend can't log the user out.
+    if (error.response && [401, 403].includes(error.response.status) && !error.config?.skipAuthRedirect) {
       // Clear token and redirect to login page
       localStorage.removeItem('token');
       window.location.href = '/login';
@@ -53,6 +61,12 @@ export const expenseService = {
     api.get(`/expenses/byCategory?Category=${category}&date=${date}`),
   getByCategoryAndDateRange: (category: string, startDate: string, endDate: string) => 
     api.get(`/expenses/byCategoryAndDateRange?Category=${category}&startdate=${startDate}&endDate=${endDate}`),
+};
+
+// Per-account preferences (display currency). Changing currency never converts amounts.
+export const preferencesService = {
+  get: () => api.get<{ currency: string | null }>('/users/me/preferences', { skipAuthRedirect: true }),
+  update: (currency: string) => api.put('/users/me/preferences', { currency }, { skipAuthRedirect: true }),
 };
 
 // Auth service
